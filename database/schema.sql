@@ -136,8 +136,8 @@ CREATE TABLE IF NOT EXISTS utilizadores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(80) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'operador',
+    role VARCHAR(20) NOT NULL DEFAULT 'cliente',
 
     CONSTRAINT chk_role_utilizador
-        CHECK (role IN ('operador', 'admin'))
+        CHECK (role IN ('cliente', 'admin'))
 );
