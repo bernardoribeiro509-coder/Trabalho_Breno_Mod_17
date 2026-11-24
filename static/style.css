@@ -1,8 +1,26 @@
+/* Centra o formulário no meio do ecrã */
 .login-container {
-justify-content: center;
-align-items: center;
-width: 100vw;
-height: 100vh;
-display: flex;
-flex-direction: row;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Organiza os inputs e botões um por baixo do outro */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px; /* Cria espaço entre os elementos sem precisar de <br> */
+  width: 100%;
+  max-width: 320px; /* Evita que o formulário fique demasiado largo */
+}
+
+/* Estiliza os campos de texto */
+.login-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
 }
