@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gestão de Vidro</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <style>
+    #mapa { height: 450px; border-radius: .375rem; }
+  </style>
 </head>
 <body class="bg-light">
   <nav class="navbar navbar-expand-lg navbar-dark bg-success mb-4 d-print-none">
@@ -17,16 +21,15 @@
         <ul class="navbar-nav me-auto">
           {% if session.role == 'cliente' %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('lotes.listar') }}">Vidro disponível</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('depositos.listar') }}">Os meus depósitos</a></li>
           {% else %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('pontos.listar') }}">Pontos de recolha</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('tipos.listar') }}">Tipos de vidro</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('lotes.listar') }}">Lotes</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('depositos.listar') }}">Depósitos</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('clientes.listar') }}">Clientes</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('encomendas.listar') }}">Encomendas</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('faturas.listar') }}">Faturas</a></li>
-          {% endif %}
-          {% if session.role == 'admin' %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('utilizadores.listar') }}">Utilizadores</a></li>
           {% endif %}
         </ul>
         <span class="navbar-text me-3">{{ session.username }} ({{ session.role }})</span>
@@ -66,8 +69,96 @@
       {% endif %}
     </div>
 
+    {# mapa de Lisboa com os pontos de recolha (visível para todos) #}
+    <div class="card mt-4">
+      <div class="card-body">
+        <h5 class="card-title">Pontos de recolha de vidro na Área Metropolitana de Lisboa</h5>
+        <div id="mapa"></div>
+        <p id="mapa-info" class="text-muted small mt-2 mb-0"></p>
+      </div>
+    </div>
+
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // pontos vindos da base de dados
+    const pontos = {{ pontos | tojson }};
+
+    // mapa limitado à Área Metropolitana de Lisboa
+    const limitesAML = L.latLngBounds([38.40, -9.53], [39.07, -8.70]);
+    const mapa = L.map('mapa', { maxBounds: limitesAML, maxBoundsViscosity: 1.0 })
+      .setView([38.7223, -9.1393], 11);
+    mapa.setMinZoom(mapa.getBoundsZoom(limitesAML)); // não deixa afastar para fora da AML
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapa);
+
+    const info = document.getElementById('mapa-info');
+    const esperar = ms => new Promise(r => setTimeout(r, ms));
+
+    // guarda as coordenadas já encontradas no browser para não pesquisar sempre
+    function lerCache() {
+      try { return JSON.parse(localStorage.getItem('coords_pontos') || '{}'); } catch (e) { return {}; }
+    }
+    function gravarCache(cache) {
+      try { localStorage.setItem('coords_pontos', JSON.stringify(cache)); } catch (e) {}
+    }
+
+    // transforma a morada em coordenadas (OpenStreetMap / Nominatim), limitado à AML
+    async function procurarCoordenadas(morada) {
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pt'
+                + '&viewbox=-9.53,39.07,-8.70,38.40&bounded=1&q=' + encodeURIComponent(morada);
+      const resposta = await fetch(url, { headers: { 'Accept-Language': 'pt-PT' } });
+      const dados = await resposta.json();
+      return dados.length ? [parseFloat(dados[0].lat), parseFloat(dados[0].lon)] : null;
+    }
+
+    function escapar(texto) {
+      const d = document.createElement('div');
+      d.textContent = texto || '';
+      return d.innerHTML;
+    }
+
+    async function mostrarPontos() {
+      if (!pontos.length) { info.textContent = 'Ainda não há pontos de recolha registados.'; return; }
+
+      const cache = lerCache();
+      const marcadores = [];
+      const naoEncontrados = [];
+
+      for (const p of pontos) {
+        // se o ponto foi registado no mapa, usa as coordenadas guardadas
+        let coords = (p.lat !== null && p.lng !== null) ? [p.lat, p.lng] : cache[p.localizacao];
+        if (!coords) {
+          try {
+            coords = await procurarCoordenadas(p.localizacao);
+            if (!coords) coords = await procurarCoordenadas(p.localizacao + ', Lisboa');
+            await esperar(1000); // o Nominatim só permite 1 pesquisa por segundo
+          } catch (e) { coords = null; }
+          if (coords) { cache[p.localizacao] = coords; gravarCache(cache); }
+        }
+
+        if (coords) {
+          const m = L.marker(coords).addTo(mapa).bindPopup(
+            '<strong>' + escapar(p.nome) + '</strong><br>' + escapar(p.localizacao) +
+            (p.contacto ? '<br>☎ ' + escapar(p.contacto) : ''));
+          marcadores.push(m);
+        } else {
+          naoEncontrados.push(p.nome);
+        }
+      }
+
+      if (marcadores.length) {
+        mapa.fitBounds(L.featureGroup(marcadores).getBounds().pad(0.2), { maxZoom: 15 });
+      }
+      info.textContent = marcadores.length + ' de ' + pontos.length + ' pontos no mapa.' +
+        (naoEncontrados.length ? ' Morada não encontrada na Área Metropolitana de Lisboa: ' + naoEncontrados.join(', ') : '');
+    }
+
+    mostrarPontos();
+  </script>
 </body>
 </html>

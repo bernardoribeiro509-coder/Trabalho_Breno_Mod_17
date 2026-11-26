@@ -8,13 +8,13 @@ from routes.lotes import lotes_route
 from routes.clientes import clientes_route
 from routes.encomendas import encomendas_route
 from routes.faturas import faturas_route
-from routes.utilizadores import utilizadores_route
+from routes.depositos import depositos_route
 
 app = Flask(__name__)
 app.secret_key = "uma-chave-secreta"  # necessário para a session e o flash
 
 for rota in [login_route, home_route, pontos_route, tipos_route, lotes_route,
-             clientes_route, encomendas_route, faturas_route, utilizadores_route]:
+             clientes_route, encomendas_route, faturas_route, depositos_route]:
     app.register_blueprint(rota)
 
 
@@ -33,14 +33,10 @@ def verificar_permissoes():
     if not role and pagina not in ['login.login', 'login.do_login', 'login.do_signup', 'static']:
         return redirect(url_for('login.login'))
 
-    # o cliente só pode ver o início e os lotes
-    if role == 'cliente' and pagina not in ['home.home', 'lotes.listar', 'login.logout', 'static']:
+    # o cliente só pode ver o início, os lotes e fazer depósitos de vidro
+    if role == 'cliente' and pagina not in ['home.home', 'lotes.listar', 'depositos.listar', 'depositos.novo',
+                                            'login.logout', 'static']:
         flash('Não tens permissão para esta página')
-        return voltar()
-
-    # só o admin pode apagar e gerir utilizadores
-    if role != 'admin' and (pagina.endswith('.apagar') or pagina.startswith('utilizadores.')):
-        flash('Só o admin pode fazer isto')
         return voltar()
 
 

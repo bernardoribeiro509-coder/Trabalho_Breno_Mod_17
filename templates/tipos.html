@@ -17,16 +17,15 @@
         <ul class="navbar-nav me-auto">
           {% if session.role == 'cliente' %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('lotes.listar') }}">Vidro disponível</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('depositos.listar') }}">Os meus depósitos</a></li>
           {% else %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('pontos.listar') }}">Pontos de recolha</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('tipos.listar') }}">Tipos de vidro</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('lotes.listar') }}">Lotes</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('depositos.listar') }}">Depósitos</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('clientes.listar') }}">Clientes</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('encomendas.listar') }}">Encomendas</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('faturas.listar') }}">Faturas</a></li>
-          {% endif %}
-          {% if session.role == 'admin' %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('utilizadores.listar') }}">Utilizadores</a></li>
           {% endif %}
         </ul>
         <span class="navbar-text me-3">{{ session.username }} ({{ session.role }})</span>
@@ -63,7 +62,7 @@
       <tr>
         <td>{{ t.cor }}</td><td>{{ t.qualidade }}</td><td>{{ t.descricao }}</td>
         <td>
-          {% if session.role == 'admin' %}
+          {% if session.role != 'cliente' %}
           <form action="{{ url_for('tipos.apagar', id=t.id) }}" method="post" onsubmit="return confirm('Apagar?')">
             <button class="btn btn-sm btn-danger">Apagar</button>
           </form>

@@ -33,10 +33,8 @@ def do_signup():
     password = request.form['signuppass']
     role = request.form['signuprole']
 
-    if role not in ['operador', 'cliente']:  # ninguém se pode registar como admin
+    if role not in ['operador', 'cliente']:
         role = 'operador'
-    if not consultar("SELECT id FROM utilizadores WHERE role = 'admin'"):  # o primeiro fica admin
-        role = 'admin'
 
     if consultar("SELECT id FROM utilizadores WHERE username = %s", (user,)):
         flash('Esse username já existe')

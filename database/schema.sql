@@ -7,8 +7,14 @@ CREATE TABLE IF NOT EXISTS pontos_recolha(
     nome VARCHAR(100) NOT NULL,
     localizacao VARCHAR(255) NOT NULL,
     contacto VARCHAR(50),
-    email VARCHAR(150)
+    email VARCHAR(150),
+    latitude DECIMAL(9,6),
+    longitude DECIMAL(9,6)
 );
+
+-- coordenadas do ponto no mapa (para bases de dados criadas antes destas colunas)
+ALTER TABLE pontos_recolha ADD COLUMN IF NOT EXISTS latitude DECIMAL(9,6);
+ALTER TABLE pontos_recolha ADD COLUMN IF NOT EXISTS longitude DECIMAL(9,6);
 
 -- 2. tipos de vidro
 
@@ -139,5 +145,40 @@ CREATE TABLE IF NOT EXISTS utilizadores (
     role VARCHAR(20) NOT NULL DEFAULT 'operador',
 
     CONSTRAINT chk_role_utilizador
-        CHECK (role IN ('cliente', 'operador', 'admin'))
+        CHECK (role IN ('cliente', 'operador'))
+);
+
+-- 9. DEPÓSITOS DE VIDRO (feitos pelos clientes nos pontos de recolha)
+
+CREATE TABLE IF NOT EXISTS depositos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    utilizador_id INT NOT NULL,
+    pontos_recolha_id INT NOT NULL,
+    tipos_vidro_id INT NOT NULL,
+    peso_kg DECIMAL(10,3) NOT NULL,
+    data_deposito DATE NOT NULL,
+    estado VARCHAR(20) NOT NULL DEFAULT 'pendente',
+    lote_id INT,
+
+    CONSTRAINT fk_deposito_utilizador
+        FOREIGN KEY (utilizador_id)
+        REFERENCES utilizadores(id),
+
+    CONSTRAINT fk_deposito_ponto
+        FOREIGN KEY (pontos_recolha_id)
+        REFERENCES pontos_recolha(id),
+
+    CONSTRAINT fk_deposito_tipo
+        FOREIGN KEY (tipos_vidro_id)
+        REFERENCES tipos_vidro(id),
+
+    CONSTRAINT fk_deposito_lote
+        FOREIGN KEY (lote_id)
+        REFERENCES lotes_vidro(id),
+
+    CONSTRAINT chk_peso_deposito
+        CHECK (peso_kg > 0),
+
+    CONSTRAINT chk_estado_deposito
+        CHECK (estado IN ('pendente', 'aceite', 'rejeitado'))
 );
