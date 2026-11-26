@@ -30,7 +30,7 @@ def init_database():
         tables = cursor.fetchall()
 
         for table in tables:
-            print("-", tables[0])
+            print("-", table[0])
 
     except Exception as error:
         print("Erro ao inicializar a BD: ", error)

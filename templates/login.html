@@ -15,6 +15,9 @@
 		<div class="container">
 			<div class="row full-height justify-content-center">
 				<div class="col-12 text-center align-self-center py-5">
+					{% for mensagem in get_flashed_messages() %}
+					<div class="alert alert-info mx-auto" style="max-width: 440px">{{ mensagem }}</div>
+					{% endfor %}
 					<div class="section pb-5 pt-5 pt-sm-2 text-center">
 						<h6 class="mb-0 pb-3"><span>Log In </span><span>Sign Up</span></h6>
 			          	<input class="checkbox" type="checkbox" id="reg-log" name="reg-log"/>
@@ -56,6 +59,13 @@
 												<div class="form-group mt-2">
 													<input type="password" name="signuppass" class="form-style" placeholder="Your Password" id="signuppass" autocomplete="off" required>
 													<i class="input-icon uil uil-lock-alt"></i>
+												</div>
+												<div class="form-group mt-2">
+													<select name="signuprole" class="form-style" required>
+														<option value="operador">Sou operador</option>
+														<option value="cliente">Sou cliente</option>
+													</select>
+													<i class="input-icon uil uil-users-alt"></i>
 												</div>
 												<button type="submit" class="btn mt-4">submit</button>
 											</form>
