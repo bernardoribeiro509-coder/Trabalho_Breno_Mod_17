@@ -7,14 +7,8 @@ CREATE TABLE IF NOT EXISTS pontos_recolha(
     nome VARCHAR(100) NOT NULL,
     localizacao VARCHAR(255) NOT NULL,
     contacto VARCHAR(50),
-    email VARCHAR(150),
-    latitude DECIMAL(9,6),
-    longitude DECIMAL(9,6)
+    email VARCHAR(150)
 );
-
--- coordenadas do ponto no mapa (para bases de dados criadas antes destas colunas)
-ALTER TABLE pontos_recolha ADD COLUMN IF NOT EXISTS latitude DECIMAL(9,6);
-ALTER TABLE pontos_recolha ADD COLUMN IF NOT EXISTS longitude DECIMAL(9,6);
 
 -- 2. tipos de vidro
 

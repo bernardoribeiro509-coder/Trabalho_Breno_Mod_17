@@ -30,13 +30,9 @@ def listar():
 
     tipos = consultar("SELECT * FROM tipos_vidro ORDER BY cor")
     pontos = consultar("SELECT * FROM pontos_recolha ORDER BY nome")
-    # pontos com coordenadas para o mapa
-    mapa = [{'id': p['id'], 'nome': p['nome'], 'localizacao': p['localizacao'],
-             'lat': float(p['latitude']), 'lng': float(p['longitude'])}
-            for p in pontos if p.get('latitude') is not None and p.get('longitude') is not None]
 
     return render_template('depositos.html', depositos=depositos, tipos=tipos, pontos=pontos,
-                           mapa=mapa, hoje=date.today())
+                           hoje=date.today())
 
 
 # CREATE: registar um depósito
