@@ -20,7 +20,6 @@ conn = get_connection()
 cursor = conn.cursor()
 
 try:
-    # só avança se não houver registos que dependam dos pontos antigos
     for tabela in LIGACOES:
         cursor.execute(f"SELECT COUNT(*) FROM {tabela}")
         total = cursor.fetchone()[0]

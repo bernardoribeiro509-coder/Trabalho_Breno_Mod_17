@@ -122,11 +122,9 @@
 
     const url = 'https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Amb_Reciclagem/FeatureServer/6/query?outFields=*&where=1%3D1&f=geojson';
 
-    // grupo que junta os marcadores próximos
     const grupo = L.markerClusterGroup({ chunkedLoading: true });
     mapa.addLayer(grupo);
 
-    // o ArcGIS limita os registos por pedido, por isso pedimos por páginas
     async function obterVidroes() {
       const todos = [];
       while (true) {

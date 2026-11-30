@@ -4,12 +4,10 @@ conn = get_connection()
 cursor = conn.cursor()
 
 try:
-    # encomendas que têm itens ligados a lotes
     cursor.execute("SELECT DISTINCT encomenda_id FROM itens_encomenda")
     ids = [linha[0] for linha in cursor.fetchall()]
     marcas = ", ".join(["%s"] * len(ids))
 
-    # mostrar o que vai ser apagado
     for tabela in ["lotes_vidro", "depositos", "itens_encomenda"]:
         cursor.execute(f"SELECT COUNT(*) FROM {tabela}")
         print(f"{tabela}: {cursor.fetchone()[0]} registos")
@@ -24,7 +22,6 @@ try:
     if input("Escreve APAGAR para continuar: ") != "APAGAR":
         print("Cancelado. Nada foi apagado.")
     else:
-        # a ordem respeita as chaves estrangeiras
         if ids:
             cursor.execute(f"DELETE FROM faturas WHERE encomenda_id IN ({marcas})", ids)
         cursor.execute("DELETE FROM itens_encomenda")
