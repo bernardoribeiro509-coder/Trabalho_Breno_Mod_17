@@ -8,8 +8,6 @@ def listar():
     pontos = consultar("SELECT * FROM pontos_recolha ORDER BY nome")
     return render_template('pontos.html', pontos=pontos)
 
-
-# UPDATE: editar os dados do ponto de recolha
 @pontos_route.route('/pontos/editar/<int:id>', methods=['GET', 'POST'])
 def editar(id):
     if request.method == 'POST':

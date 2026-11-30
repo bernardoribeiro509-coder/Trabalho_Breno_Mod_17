@@ -19,14 +19,12 @@ def buscar_encomenda(id):
 
 
 def atualizar_total(id):
-    # o total da encomenda é a soma das linhas
     executar("""UPDATE encomendas SET valor_total =
                 (SELECT COALESCE(SUM(total_linha), 0) FROM itens_encomenda WHERE encomenda_id = %s)
                 WHERE id = %s""", (id, id))
 
 
 def mudar_estado_lotes(id, estado):
-    # muda o estado de todos os lotes desta encomenda
     executar("""UPDATE lotes_vidro SET estado = %s
                 WHERE id IN (SELECT lote_id FROM itens_encomenda WHERE encomenda_id = %s)""", (estado, id))
 

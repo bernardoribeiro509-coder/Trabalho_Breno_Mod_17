@@ -8,12 +8,9 @@ depositos_route = Blueprint('depositos', __name__)
 
 
 def id_utilizador():
-    # id do utilizador que tem a sessão iniciada
     linha = consultar("SELECT id FROM utilizadores WHERE username = %s", (session.get('username'),))
     return linha[0]['id'] if linha else None
 
-
-# READ: o cliente vê os seus depósitos, o operador vê todos
 @depositos_route.route('/depositos')
 def listar():
     sql = """
@@ -34,8 +31,6 @@ def listar():
     return render_template('depositos.html', depositos=depositos, tipos=tipos, pontos=pontos,
                            hoje=date.today())
 
-
-# CREATE: registar um depósito
 @depositos_route.route('/depositos/novo', methods=['POST'])
 def novo():
     dados = request.form
@@ -54,8 +49,6 @@ def novo():
 
     return redirect(url_for('depositos.listar'))
 
-
-# ACEITAR: o operador confirma o depósito e o vidro entra em stock como um lote
 @depositos_route.route('/depositos/aceitar/<int:id>', methods=['POST'])
 def aceitar(id):
     deposito = consultar("SELECT * FROM depositos WHERE id = %s AND estado = 'pendente'", (id,))
@@ -70,8 +63,6 @@ def aceitar(id):
     flash(f'Depósito aceite e registado como lote #{lote_id}')
     return redirect(url_for('depositos.listar'))
 
-
-# REJEITAR
 @depositos_route.route('/depositos/rejeitar/<int:id>', methods=['POST'])
 def rejeitar(id):
     executar("UPDATE depositos SET estado = 'rejeitado' WHERE id = %s AND estado = 'pendente'", (id,))

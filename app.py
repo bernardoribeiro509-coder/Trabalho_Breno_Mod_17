@@ -11,7 +11,7 @@ from routes.faturas import faturas_route
 from routes.depositos import depositos_route
 
 app = Flask(__name__)
-app.secret_key = "uma-chave-secreta"  # necessário para a session e o flash
+app.secret_key = "uma-chave-secreta"
 
 for rota in [login_route, home_route, pontos_route, tipos_route, lotes_route,
              clientes_route, encomendas_route, faturas_route, depositos_route]:
@@ -19,28 +19,21 @@ for rota in [login_route, home_route, pontos_route, tipos_route, lotes_route,
 
 
 def voltar():
-    # volta para a página anterior
     return redirect(request.referrer or url_for('home.home'))
 
-
-# PERMISSÕES: corre antes de cada página
 @app.before_request
 def verificar_permissoes():
     pagina = request.endpoint or ''
     role = session.get('role')
 
-    # sem login só se pode ver a página de login
     if not role and pagina not in ['login.login', 'login.do_login', 'login.do_signup', 'static']:
         return redirect(url_for('login.login'))
-
-    # o cliente só pode ver o início, os lotes e fazer depósitos de vidro
+    
     if role == 'cliente' and pagina not in ['home.home', 'lotes.listar', 'depositos.listar', 'depositos.novo',
                                             'login.logout', 'static']:
         flash('Não tens permissão para esta página')
         return voltar()
 
-
-# ERROS: se alguma coisa falhar, mostra uma mensagem em vez de rebentar
 @app.errorhandler(404)
 def pagina_nao_encontrada(erro):
     return render_template('erro.html', mensagem='Página não encontrada.'), 404

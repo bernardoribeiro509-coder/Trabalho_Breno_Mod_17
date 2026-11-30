@@ -17,7 +17,6 @@ def do_login():
     password = request.form['logpass']
     utilizador = consultar("SELECT * FROM utilizadores WHERE username = %s", (user,))
 
-    # se o utilizador existe e a password está certa -> entra
     if utilizador and check_password_hash(utilizador[0]['password_hash'], password):
         session['username'] = user
         session['role'] = utilizador[0]['role']
@@ -39,7 +38,6 @@ def do_signup():
     if consultar("SELECT id FROM utilizadores WHERE username = %s", (user,)):
         flash('Esse username já existe')
     else:
-        # a password é guardada encriptada (hash)
         executar("INSERT INTO utilizadores (username, password_hash, role) VALUES (%s, %s, %s)",
                  (user, generate_password_hash(password), role))
         flash(f'Conta criada como {role}. Já podes fazer login.')

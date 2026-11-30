@@ -1,7 +1,3 @@
-
-
--- 1. ponto de recolha
-
 CREATE TABLE IF NOT EXISTS pontos_recolha(
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
@@ -10,16 +6,12 @@ CREATE TABLE IF NOT EXISTS pontos_recolha(
     email VARCHAR(150)
 );
 
--- 2. tipos de vidro
-
 CREATE TABLE IF NOT EXISTS tipos_vidro(
     id INT AUTO_INCREMENT PRIMARY KEY,
     cor VARCHAR(50) NOT NULL,
     qualidade VARCHAR(50) NOT NULL,
     descricao text
 );
-
--- 3. lotes de vidro
 
 CREATE TABLE IF NOT EXISTS lotes_vidro(
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -44,8 +36,6 @@ CREATE TABLE IF NOT EXISTS lotes_vidro(
         CHECK (estado IN ('disponivel', 'reservado', 'vendido'))
 );
 
--- 4. CLIENTES
-
 CREATE TABLE IF NOT EXISTS clientes(
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(150) NOT NULL,
@@ -54,8 +44,6 @@ CREATE TABLE IF NOT EXISTS clientes(
     email VARCHAR(150),
     telefone VARCHAR(50)
 );
-
--- 5, ENCOMENDAS
 
 CREATE TABLE IF NOT EXISTS encomendas (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -79,8 +67,6 @@ CREATE TABLE IF NOT EXISTS encomendas (
             'cancelada'
         ))
 );
-
--- 6. ITENS DAS ENCOMENDAS
 
 CREATE TABLE IF NOT EXISTS itens_encomenda (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -113,8 +99,6 @@ CREATE TABLE IF NOT EXISTS itens_encomenda (
         CHECK (total_linha >= 0)
 );
 
--- 7. FATURAS
-
 CREATE TABLE IF NOT EXISTS faturas(
     id iNT AUTO_INCREMENT PRIMARY KEY,
     encomenda_id INT NOT NULL UNIQUE,
@@ -130,8 +114,6 @@ CREATE TABLE IF NOT EXISTS faturas(
         CHECK (valor >= 0)
 );
 
--- 8. UTILIZADORES
-
 CREATE TABLE IF NOT EXISTS utilizadores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(80) NOT NULL UNIQUE,
@@ -141,8 +123,6 @@ CREATE TABLE IF NOT EXISTS utilizadores (
     CONSTRAINT chk_role_utilizador
         CHECK (role IN ('cliente', 'operador'))
 );
-
--- 9. DEPÓSITOS DE VIDRO (feitos pelos clientes nos pontos de recolha)
 
 CREATE TABLE IF NOT EXISTS depositos (
     id INT AUTO_INCREMENT PRIMARY KEY,

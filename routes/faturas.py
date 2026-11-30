@@ -6,8 +6,6 @@ from database.db import consultar, executar
 
 faturas_route = Blueprint('faturas', __name__)
 
-
-# histórico de transações
 @faturas_route.route('/faturas')
 def listar():
     faturas = consultar("""

@@ -14,7 +14,7 @@ def listar():
 @clientes_route.route('/clientes/novo', methods=['POST'])
 def novo():
     dados = request.form
-    nif = dados['nif'] or None  # vazio fica NULL (o NIF é único)
+    nif = dados['nif'] or None
 
     if nif and (not nif.isdigit() or len(nif) != 9):
         flash('O NIF tem de ter 9 números')

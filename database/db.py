@@ -2,7 +2,6 @@ from database.connection import get_connection
 
 
 def consultar(sql, valores=()):
-    # SELECT: devolve uma lista de linhas (cada linha é um dicionário)
     connection = get_connection()
     cursor = connection.cursor(dictionary=True)
     cursor.execute(sql, valores)
@@ -12,7 +11,6 @@ def consultar(sql, valores=()):
 
 
 def executar(sql, valores=()):
-    # INSERT, UPDATE ou DELETE: guarda as alterações e devolve o id criado
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute(sql, valores)

@@ -6,8 +6,6 @@ from database.db import consultar, executar
 
 lotes_route = Blueprint('lotes', __name__)
 
-
-# READ
 @lotes_route.route('/lotes')
 def listar():
     lotes = consultar("""
@@ -21,8 +19,6 @@ def listar():
     pontos = consultar("SELECT * FROM pontos_recolha")
     return render_template('lotes.html', lotes=lotes, tipos=tipos, pontos=pontos, hoje=date.today())
 
-
-# CREATE
 @lotes_route.route('/lotes/novo', methods=['POST'])
 def novo():
     dados = request.form
@@ -36,8 +32,6 @@ def novo():
 
     return redirect(url_for('lotes.listar'))
 
-
-# UPDATE
 @lotes_route.route('/lotes/editar/<int:id>', methods=['GET', 'POST'])
 def editar(id):
     if request.method == 'POST':
@@ -61,8 +55,6 @@ def editar(id):
     pontos = consultar("SELECT * FROM pontos_recolha")
     return render_template('lote_editar.html', lote=lote[0], tipos=tipos, pontos=pontos)
 
-
-# DELETE
 @lotes_route.route('/lotes/apagar/<int:id>', methods=['POST'])
 def apagar(id):
     executar("DELETE FROM lotes_vidro WHERE id = %s", (id,))
