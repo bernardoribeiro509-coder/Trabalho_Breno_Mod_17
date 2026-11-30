@@ -5,7 +5,11 @@ pontos_route = Blueprint('pontos', __name__)
 
 @pontos_route.route('/pontos')
 def listar():
-    pontos = consultar("SELECT * FROM pontos_recolha ORDER BY nome")
+    pontos = consultar("""
+        SELECT *, COALESCE(NULLIF(FRE_AB, ''), 'Sem freguesia') AS zona
+        FROM pontos_recolha
+        ORDER BY zona, TOP_MOD_1, PRSL_LOCAL
+    """)
     return render_template('pontos.html', pontos=pontos)
 
 @pontos_route.route('/pontos/editar/<int:id>', methods=['GET', 'POST'])
@@ -13,13 +17,13 @@ def editar(id):
     if request.method == 'POST':
         dados = request.form
         executar("""UPDATE pontos_recolha
-                    SET nome = %s, localizacao = %s, contacto = %s, email = %s
-                    WHERE id = %s""",
-                 (dados['nome'], dados['localizacao'], dados['contacto'], dados['email'], id))
+                    SET TPRS_DESC = %s, FRE_AB = %s, TOP_MOD_1 = %s, PRSL_LOCAL = %s
+                    WHERE OBJECTID = %s""",
+                 (dados['TPRS_DESC'], dados['FRE_AB'], dados['TOP_MOD_1'], dados['PRSL_LOCAL'], id))
         flash('Ponto de recolha atualizado')
         return redirect(url_for('pontos.listar'))
 
-    ponto = consultar("SELECT * FROM pontos_recolha WHERE id = %s", (id,))
+    ponto = consultar("SELECT * FROM pontos_recolha WHERE OBJECTID = %s", (id,))
     if not ponto:
         abort(404)
     return render_template('ponto_editar.html', ponto=ponto[0])
@@ -28,8 +32,8 @@ def editar(id):
 @pontos_route.route('/pontos/novo', methods=['POST'])
 def novo():
     dados = request.form
-    executar("INSERT INTO pontos_recolha (nome, localizacao, contacto, email) VALUES (%s, %s, %s, %s)",
-             (dados['nome'], dados['localizacao'], dados['contacto'], dados['email']))
+    executar("INSERT INTO pontos_recolha (TPRS_DESC, FRE_AB, TOP_MOD_1, PRSL_LOCAL) VALUES (%s, %s, %s, %s)",
+             (dados['TPRS_DESC'], dados['FRE_AB'], dados['TOP_MOD_1'], dados['PRSL_LOCAL']))
     flash('Ponto de recolha registado')
     return redirect(url_for('pontos.listar'))
 
@@ -41,6 +45,6 @@ def apagar(id):
     if consultar("SELECT id FROM depositos WHERE pontos_recolha_id = %s LIMIT 1", (id,)):
         flash('Não é possível remover: este ponto de recolha tem depósitos de clientes registados')
         return redirect(url_for('pontos.listar'))
-    executar("DELETE FROM pontos_recolha WHERE id = %s", (id,))
+    executar("DELETE FROM pontos_recolha WHERE OBJECTID = %s", (id,))
     flash('Ponto de recolha apagado')
     return redirect(url_for('pontos.listar'))

@@ -1,9 +1,9 @@
 CREATE TABLE IF NOT EXISTS pontos_recolha(
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    localizacao VARCHAR(255) NOT NULL,
-    contacto VARCHAR(50),
-    email VARCHAR(150)
+    OBJECTID INT AUTO_INCREMENT PRIMARY KEY,
+    TPRS_DESC VARCHAR(100),
+    FRE_AB VARCHAR(100),
+    TOP_MOD_1 VARCHAR(255),
+    PRSL_LOCAL VARCHAR(255)
 );
 
 CREATE TABLE IF NOT EXISTS tipos_vidro(
@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS lotes_vidro(
         REFERENCES tipos_vidro(id),
 
     CONSTRAINT fk_lote_ponto
-        FOREIGN  KEY (pontos_recolha_id)
-        REFERENCES pontos_recolha(id),
+        FOREIGN KEY (pontos_recolha_id)
+        REFERENCES pontos_recolha(OBJECTID),
 
     CONSTRAINT chk_peso_lote
         CHECK (peso_kg > 0),
@@ -140,8 +140,8 @@ CREATE TABLE IF NOT EXISTS depositos (
 
     CONSTRAINT fk_deposito_ponto
         FOREIGN KEY (pontos_recolha_id)
-        REFERENCES pontos_recolha(id),
-
+        REFERENCES pontos_recolha(OBJECTID),
+        
     CONSTRAINT fk_deposito_tipo
         FOREIGN KEY (tipos_vidro_id)
         REFERENCES tipos_vidro(id),

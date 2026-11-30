@@ -41,11 +41,12 @@
 
     <h2>{% if session.role == 'cliente' %}Os meus depósitos{% else %}Depósitos de vidro{% endif %}</h2>
 
-    {% if not tipos or not pontos %}
-      <div class="alert alert-warning">Ainda não há pontos de recolha ou tipos de vidro registados.</div>
+    {% if not tipos %}
+      <div class="alert alert-warning">Ainda não há tipos de vidro registados.</div>
     {% else %}
     <form action="{{ url_for('depositos.novo') }}" method="post" class="card card-body mb-4">
       <h5 class="card-title">Novo depósito</h5>
+
       <div class="row g-2">
         <div class="col-md-3">
           <select name="ponto" class="form-select" required>

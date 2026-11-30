@@ -1,11 +1,16 @@
 <!doctype html>
 <html lang="pt-PT">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gestão de Vidro</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" rel="stylesheet">
 </head>
+
 <body class="bg-light">
   <nav class="navbar navbar-expand-lg navbar-dark bg-success mb-4 d-print-none">
     <div class="container">
@@ -36,40 +41,126 @@
 
   <div class="container pb-5">
     {% for mensagem in get_flashed_messages() %}
-      <div class="alert alert-info">{{ mensagem }}</div>
+    <div class="alert alert-info">{{ mensagem }}</div>
     {% endfor %}
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Vidrões em Lisboa</h5>
+        <div id="mapa" style="height: 500px;" class="rounded"></div>
+      </div>
+    </div>
 
     <h2>Pontos de recolha</h2>
 
     <form action="{{ url_for('pontos.novo') }}" method="post" class="card card-body mb-4">
       <div class="row g-2">
-        <div class="col-md-3"><input name="nome" class="form-control" placeholder="Nome" required></div>
-        <div class="col-md-3"><input name="localizacao" class="form-control" placeholder="Localização / morada" required></div>
-        <div class="col-md-2"><input name="contacto" class="form-control" placeholder="Telefone"></div>
-        <div class="col-md-2"><input name="email" type="email" class="form-control" placeholder="Email"></div>
+        <div class="col-md"><input name="TPRS_DESC" class="form-control" placeholder="Tipo" maxlength="100" required></div>
+        <div class="col-md"><input name="FRE_AB" class="form-control" placeholder="Freguesia" maxlength="100"></div>
+        <div class="col-md"><input name="TOP_MOD_1" class="form-control" placeholder="Rua" maxlength="255" required></div>
+        <div class="col-md"><input name="PRSL_LOCAL" class="form-control" placeholder="Local" maxlength="255"></div>
         <div class="col-md-2"><button class="btn btn-success w-100">Registar</button></div>
       </div>
     </form>
 
-    <table class="table table-striped bg-white">
-      <tr><th>Nome</th><th>Localização</th><th>Contacto</th><th>Email</th><th></th></tr>
-      {% for p in pontos %}
-      <tr>
-        <td>{{ p.nome }}</td><td>{{ p.localizacao }}</td><td>{{ p.contacto }}</td><td>{{ p.email }}</td>
-        <td class="d-flex gap-1">
-          <a href="{{ url_for('pontos.editar', id=p.id) }}" class="btn btn-sm btn-primary">Editar</a>
-          <form action="{{ url_for('pontos.apagar', id=p.id) }}" method="post" onsubmit="return confirm('Apagar?')">
-            <button class="btn btn-sm btn-danger">Apagar</button>
-          </form>
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="5">Ainda não há pontos de recolha.</td></tr>
-      {% endfor %}
-    </table>
+    <div class="accordion" id="zonas">
+      {% for zona, lista in pontos|groupby('zona') %}
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+            data-bs-target="#zona{{ loop.index }}">
+            <span class="fw-bold me-2">{{ zona }}</span>
+            <span class="badge bg-success">{{ lista|length }}</span>
+          </button>
+        </h2>
 
+        <div id="zona{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#zonas">
+          <div class="accordion-body p-0 table-responsive">
+            <table class="table table-striped bg-white mb-0">
+              <tr>
+                <th>Tipo</th>
+                <th>Rua</th>
+                <th>Local</th>
+                <th></th>
+              </tr>
+              {% for p in lista %}
+              <tr>
+                <td>{{ p.TPRS_DESC or '' }}</td>
+                <td>{{ p.TOP_MOD_1 or '' }}</td>
+                <td>{{ p.PRSL_LOCAL or '' }}</td>
+                <td>
+                  <div class="d-flex gap-1 justify-content-end">
+                    <a href="{{ url_for('pontos.editar', id=p.OBJECTID) }}" class="btn btn-sm btn-primary">Editar</a>
+                    <form action="{{ url_for('pontos.apagar', id=p.OBJECTID) }}" method="post"
+                      onsubmit="return confirm('Apagar?')">
+                      <button class="btn btn-sm btn-danger">Apagar</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </table>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="alert alert-secondary">Ainda não há pontos de recolha.</div>
+      {% endfor %}
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const mapa = L.map('mapa').setView([38.736, -9.14], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapa);
+
+    const url = 'https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Amb_Reciclagem/FeatureServer/6/query?outFields=*&where=1%3D1&f=geojson';
+
+    // grupo que junta os marcadores próximos
+    const grupo = L.markerClusterGroup({ chunkedLoading: true });
+    mapa.addLayer(grupo);
+
+    // o ArcGIS limita os registos por pedido, por isso pedimos por páginas
+    async function obterVidroes() {
+      const todos = [];
+      while (true) {
+        const resposta = await fetch(`${url}&resultOffset=${todos.length}`);
+        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+
+        const dados = await resposta.json();
+        if (dados.error) throw new Error(dados.error.message);
+
+        if (dados.features.length === 0) return todos;
+        todos.push(...dados.features);
+      }
+    }
+
+    obterVidroes()
+      .then(vidroes => {
+        const camada = L.geoJSON(vidroes, {
+          pointToLayer: (ponto, latlng) => L.circleMarker(latlng, {
+            radius: 6, color: '#198754', fillColor: '#20c997', fillOpacity: 0.8, weight: 1
+          }),
+          onEachFeature: (ponto, layer) => {
+            const p = ponto.properties;
+            layer.bindPopup(`<b>${p.TPRS_DESC || ''}</b><br>${p.TOP_MOD_1 || ''}<br>${p.PRSL_LOCAL || ''}<br><small>${p.FRE_AB || ''}</small>`);
+          }
+        });
+
+        grupo.addLayer(camada);
+        mapa.fitBounds(grupo.getBounds());
+      })
+      .catch(erro => {
+        console.error(erro);
+        document.getElementById('mapa').innerHTML = '<p class="text-danger p-3">Não foi possível carregar o mapa.</p>';
+      });
+  </script>
 </body>
+
 </html>

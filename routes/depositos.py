@@ -14,10 +14,10 @@ def id_utilizador():
 @depositos_route.route('/depositos')
 def listar():
     sql = """
-        SELECT d.*, t.cor, t.qualidade, p.nome AS ponto, u.username
+        SELECT d.*, t.cor, t.qualidade, CONCAT_WS(' - ', p.TOP_MOD_1, p.PRSL_LOCAL, p.FRE_AB) AS ponto, u.username
         FROM depositos d
         JOIN tipos_vidro t ON t.id = d.tipos_vidro_id
-        JOIN pontos_recolha p ON p.id = d.pontos_recolha_id
+        JOIN pontos_recolha p ON p.OBJECTID = d.pontos_recolha_id
         JOIN utilizadores u ON u.id = d.utilizador_id
     """
     if session.get('role') == 'cliente':
@@ -26,14 +26,15 @@ def listar():
         depositos = consultar(sql + " ORDER BY d.estado = 'pendente' DESC, d.id DESC")
 
     tipos = consultar("SELECT * FROM tipos_vidro ORDER BY cor")
-    pontos = consultar("SELECT * FROM pontos_recolha ORDER BY nome")
+    pontos = consultar("""SELECT OBJECTID AS id, CONCAT_WS(' - ', TOP_MOD_1, PRSL_LOCAL, FRE_AB) AS nome
+                          FROM pontos_recolha ORDER BY TOP_MOD_1""")
 
     return render_template('depositos.html', depositos=depositos, tipos=tipos, pontos=pontos,
                            hoje=date.today())
 
 @depositos_route.route('/depositos/novo', methods=['POST'])
 def novo():
-    dados = request.form
+    dados = request.form.to_dict()
 
     if not dados.get('ponto'):
         flash('Escolhe o ponto de recolha onde fizeste o depósito')
@@ -57,8 +58,7 @@ def aceitar(id):
         return redirect(url_for('depositos.listar'))
 
     d = deposito[0]
-    lote_id = executar("INSERT INTO lotes_vidro (tipos_vidro_id, pontos_recolha_id, peso_kg, data_recolha) VALUES (%s, %s, %s, %s)",
-                       (d['tipos_vidro_id'], d['pontos_recolha_id'], d['peso_kg'], d['data_deposito']))
+    lote_id = executar("INSERT INTO lotes_vidro (tipos_vidro_id, pontos_recolha_id, peso_kg, data_recolha) VALUES (%s, %s, %s, %s)",(d['tipos_vidro_id'], d['pontos_recolha_id'], d['peso_kg'], d['data_deposito']))
     executar("UPDATE depositos SET estado = 'aceite', lote_id = %s WHERE id = %s", (lote_id, id))
     flash(f'Depósito aceite e registado como lote #{lote_id}')
     return redirect(url_for('depositos.listar'))

@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="pt-PT">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gestão de Vidro</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
+
 <body class="bg-light">
   <nav class="navbar navbar-expand-lg navbar-dark bg-success mb-4 d-print-none">
     <div class="container">
@@ -36,37 +38,106 @@
 
   <div class="container pb-5">
     {% for mensagem in get_flashed_messages() %}
-      <div class="alert alert-info">{{ mensagem }}</div>
+    <div class="alert alert-info">{{ mensagem }}</div>
     {% endfor %}
 
     <h1 class="mb-4">Olá, {{ session.username }}!</h1>
     <div class="row g-3">
       <div class="col-md-4">
-        <div class="card"><div class="card-body">
-          <h6 class="text-muted">Lotes disponíveis</h6>
-          <h2>{{ lotes.n }}</h2>
-          <p class="mb-0">{{ lotes.kg }} kg em stock</p>
-        </div></div>
+        <div class="card">
+          <div class="card-body">
+            <h6 class="text-muted">Lotes disponíveis</h6>
+            <h2>{{ lotes.n }}</h2>
+            <p class="mb-0">{{ lotes.kg }} kg em stock</p>
+          </div>
+        </div>
       </div>
       {# o cliente não vê os números da empresa #}
       {% if session.role != 'cliente' %}
       <div class="col-md-4">
-        <div class="card"><div class="card-body">
-          <h6 class="text-muted">Encomendas por faturar</h6>
-          <h2>{{ pendentes }}</h2>
-        </div></div>
+        <div class="card">
+          <div class="card-body">
+            <h6 class="text-muted">Encomendas por faturar</h6>
+            <h2>{{ pendentes }}</h2>
+          </div>
+        </div>
       </div>
       <div class="col-md-4">
-        <div class="card"><div class="card-body">
-          <h6 class="text-muted">Valor por receber</h6>
-          <h2>{{ por_pagar }} €</h2>
-        </div></div>
+        <div class="card">
+          <div class="card-body">
+            <h6 class="text-muted">Valor por receber</h6>
+            <h2>{{ por_pagar }} €</h2>
+          </div>
+        </div>
       </div>
       {% endif %}
+    </div>
+
+    {# mapa visível para clientes e administradores #}
+    <div class="card mt-4">
+      <div class="card-body">
+        <h5 class="card-title">Vidrões em Lisboa</h5>
+        <div id="mapa" style="height: 500px;" class="rounded"></div>
+      </div>
     </div>
 
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const mapa = L.map('mapa').setView([38.736, -9.14], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapa);
+
+    const url = 'https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Amb_Reciclagem/FeatureServer/6/query?outFields=*&where=1%3D1&f=geojson';
+
+    // grupo que junta os marcadores próximos
+    const grupo = L.markerClusterGroup({ chunkedLoading: true });
+    mapa.addLayer(grupo);
+
+    // o ArcGIS limita os registos por pedido, por isso pedimos por páginas
+    async function obterVidroes() {
+      const todos = [];
+      while (true) {
+        const resposta = await fetch(`${url}&resultOffset=${todos.length}`);
+        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+
+        const dados = await resposta.json();
+        if (dados.error) throw new Error(dados.error.message);
+
+        if (dados.features.length === 0) return todos;
+        todos.push(...dados.features);
+      }
+    }
+
+    obterVidroes()
+      .then(vidroes => {
+        const camada = L.geoJSON(vidroes, {
+          pointToLayer: (ponto, latlng) => L.circleMarker(latlng, {
+            radius: 6, color: '#198754', fillColor: '#20c997', fillOpacity: 0.8, weight: 1
+          }),
+          onEachFeature: (ponto, layer) => {
+            const p = ponto.properties;
+            layer.bindPopup(`<b>${p.TPRS_DESC || ''}</b><br>${p.TOP_MOD_1 || ''}<br>${p.PRSL_LOCAL || ''}<br><small>${p.FRE_AB || ''}</small>`);
+          }
+        });
+
+        grupo.addLayer(camada);   // adiciona ao grupo, não diretamente ao mapa
+        mapa.fitBounds(grupo.getBounds());
+      })
+      .catch(erro => {
+        console.error(erro);
+        document.getElementById('mapa').innerHTML = '<p class="text-danger p-3">Não foi possível carregar o mapa.</p>';
+      });
+  </script>
 </body>
+
 </html>
